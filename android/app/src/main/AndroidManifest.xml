@@ -51,6 +51,7 @@
         android:label="Lost &amp; Found"
         android:name=".LostFoundApp"
         android:icon="@mipmap/ic_launcher"
+        android:largeHeap="true"
         android:enableOnBackInvokedCallback="false">
 
         <!-- Keeps the back button as it was before Android 16, which turns the system back animation on by default for apps

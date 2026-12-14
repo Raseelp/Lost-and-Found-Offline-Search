@@ -152,6 +152,8 @@ Details of each feature are in [docs/](docs/); the full history is in `git log`.
   search model from the GitHub release, like release builds.
 
 ### Fixed
+- The app asks Android for a larger share of memory, so it should be less likely to close from running out of it
+  with a big library.
 - Photos the phone stored sideways now show the right way up in the full screen view and in the grid, so
   face names sit on the faces.
 - The search index is read in bulk when the app starts, instead of one number at a time, a scan no longer makes the app read the whole index again after every batch, and the collections are scored on a few threads, so the stories, the collections and the faces should be ready sooner with a big library.
