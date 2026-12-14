@@ -145,18 +145,19 @@ void main() {
       expect(controller.autoIndexed.count, 1);
     });
 
-    test('keeps only the newest few pictures, and all of the count', () async {
+    test('keeps only the newest pictures, and all of the count', () async {
       final controller = LibraryController();
       shown([
-        batch(30, 0, [for (var i = 0; i < 24; i++) 'content://old$i']),
-        batch(5, 0, [for (var i = 0; i < 5; i++) 'content://new$i']),
+        batch(300, 0, [for (var i = 0; i < 50; i++) 'content://old$i']),
+        batch(25, 0, [for (var i = 0; i < 20; i++) 'content://new$i']),
       ]);
       await controller.refreshLatestScan();
       await controller.refreshLatestScan();
 
-      expect(controller.autoIndexed.count, 35);
-      expect(controller.autoIndexed.items, hasLength(24));
+      expect(controller.autoIndexed.count, 325);
+      expect(controller.autoIndexed.items, hasLength(60));
       expect(controller.autoIndexed.items.first.uri, 'content://new0');
+      expect(controller.autoIndexed.items.last.uri, 'content://old39');
     });
 
     test('shows nothing when nothing was indexed', () async {

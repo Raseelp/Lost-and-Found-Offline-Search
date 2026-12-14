@@ -82,10 +82,52 @@ void main() {
       }
     }
 
-    testWidgets('shows how many more there are on the last picture', (tester) async {
-      await show(tester, batch(30, 0));
-      expect(find.text('+25'), findsOneWidget);
-      expect(find.byType(Image), findsNWidgets(5));
+    /// The row of pictures, which is the only thing on the card that scrolls sideways.
+    final row = find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.horizontal);
+
+    testWidgets('the end of the row says how many more there are than it holds', (tester) async {
+      await show(tester, batch(100, 0, items: 60));
+      expect(find.text('+40'), findsNothing, reason: 'it is at the far end, out of view');
+      await tester.scrollUntilVisible(find.text('+40'), 300, scrollable: row);
+      expect(find.text('+40'), findsOneWidget);
+    });
+
+    testWidgets('scrolls sideways, so that every picture can be reached and opened', (tester) async {
+      final observer = _PushedRoutes();
+      await show(tester, batch(30, 0, items: 30), observers: [observer]);
+      final last = find.byKey(const ValueKey('content://media/29'));
+      expect(last, findsNothing);
+
+      await tester.scrollUntilVisible(last, 300, scrollable: row);
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+
+      final route = observer.pushed.single as PageRouteBuilder;
+      final viewer = route.pageBuilder(tester.element(find.byType(AutoIndexedCard)), const AlwaysStoppedAnimation(1), const AlwaysStoppedAnimation(1));
+      expect((viewer as ImageViewScreen).uri, 'content://media/29');
+    });
+
+    testWidgets('a half picture shows at the edge, which tells that the row scrolls', (tester) async {
+      await show(tester, batch(30, 0, items: 30));
+      final edge = tester.getRect(row).right;
+      final cut = tester.widgetList<Image>(find.byType(Image)).where((i) {
+        final r = tester.getRect(find.byWidget(i));
+        return r.left < edge && r.right > edge;
+      });
+      expect(cut, hasLength(1), reason: 'one picture runs past the edge and is cut there');
+    });
+
+    testWidgets('reads only the pictures that come into view', (tester) async {
+      var reads = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'loadThumbnail') {
+          reads++;
+          return pixel;
+        }
+        return null;
+      });
+      await show(tester, batch(60, 0, items: 60));
+      expect(reads, lessThan(15), reason: 'not all 60');
     });
 
     testWidgets('shows no count when everything is shown', (tester) async {
@@ -102,15 +144,14 @@ void main() {
       expect(find.text('2 new photos are ready to search.'), findsOneWidget);
     });
 
-    testWidgets('a narrow phone shows fewer pictures, each big enough to tap', (tester) async {
+    testWidgets('on a narrow phone each picture is still big enough to tap', (tester) async {
       await show(tester, batch(30, 0), width: 320);
       final tiles = find.byType(Image);
-      expect(tiles, findsNWidgets(4));
+      expect(tiles, findsWidgets);
       for (final tile in tiles.evaluate()) {
         final size = tester.getSize(find.byWidget(tile.widget));
         expect(size.width, greaterThanOrEqualTo(48), reason: '$size');
       }
-      expect(find.text('+26'), findsOneWidget);
     });
 
     testWidgets('a tap on a photo opens it in the viewer', (tester) async {

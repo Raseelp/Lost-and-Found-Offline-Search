@@ -137,7 +137,7 @@ class LibraryController extends GetxController with WidgetsBindingObserver {
     return fresh.isEmpty ? items : [...fresh, ...rest];
   }
 
-  static const _autoShownKept = 24;
+  static const _autoShownKept = 60;
 
   /// When new photos and videos were last indexed by themselves, in milliseconds since 1970, or 0. The Library counts it
   /// as a time of scanning.

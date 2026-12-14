@@ -19,7 +19,7 @@ class AutoShownBatch(val photos: Int, val videos: Int, val items: List<AutoShown
 object AutoShown {
     private const val TAG = "AutoShown"
     private const val FILE = "auto_shown.txt"
-    private const val MAX_ITEMS = 24
+    private const val MAX_ITEMS = 60
 
     private val lock = Any()
 

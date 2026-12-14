@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -14,17 +15,17 @@ import 'package:lost_and_found/features/viewer/controllers/viewer_controller.dar
 import 'package:lost_and_found/features/viewer/view/image_full_screen.dart';
 import 'package:lost_and_found/features/viewer/view/video_full_screen.dart';
 
-/// Tells the person that new photos and videos were indexed by themselves, with a few of them. It sits under the search
-/// bar and the story rings for as long as the app stays open (see LibraryController.autoIndexed), searching or not, and
-/// is not there when nothing was indexed. A tap on a picture opens it in the viewer.
+/// Tells the person that new photos and videos were indexed by themselves, with the newest of them in a row that scrolls
+/// sideways. It sits under the search bar and the story rings for as long as the app stays open (see
+/// LibraryController.autoIndexed), searching or not, and is not there when nothing was indexed. A tap on a picture opens
+/// it in the viewer.
 class AutoIndexedCard extends StatefulWidget {
   const AutoIndexedCard({super.key, required this.batch});
 
   final AutoIndexedBatch batch;
 
-  /// The most pictures the card shows. A narrow phone shows fewer, so that each is still big enough to tap. When there
-  /// are more files than are shown, the last picture says how many more.
-  static const slots = 5;
+  /// How many pictures show at once. The half one at the end tells that the row scrolls.
+  static const _visible = 4.5;
 
   /// The smallest a picture may be, which is what Android advises for something to tap.
   static const _minTile = 48.0;
@@ -64,23 +65,6 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
   final Set<String> _reading = {};
   final Set<String> _failed = {};
 
-  @override
-  void initState() {
-    super.initState();
-    _read();
-  }
-
-  @override
-  void didUpdateWidget(AutoIndexedCard old) {
-    super.didUpdateWidget(old);
-    _read();
-  }
-
-  /// The items that may be shown, which are the first few the batch holds. How many of them are shown depends on the
-  /// width.
-  List<({String uri, bool video})> get _shown =>
-      widget.batch.items.take(AutoIndexedCard.slots).toList();
-
   /// Opens the picture in the viewer, which starts from the small picture and loads the sharp one itself.
   void _open(({String uri, bool video}) item, Uint8List bytes) {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
@@ -109,29 +93,28 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
     );
   }
 
-  /// Reads the pictures that are not read yet. One that cannot be read leaves its slot grey and is not asked for again.
-  Future<void> _read() async {
-    final media = MediaService();
-    for (final item in _shown) {
-      if (_pictures.containsKey(item.uri) ||
-          _failed.contains(item.uri) ||
-          !_reading.add(item.uri)) {
-        continue;
-      }
+  /// Reads the picture of [item] when its tile is first built, so only the tiles that are scrolled into view are read.
+  /// One that cannot be read leaves its tile grey and is not asked for again.
+  void _load(({String uri, bool video}) item) {
+    if (_pictures.containsKey(item.uri) ||
+        _failed.contains(item.uri) ||
+        !_reading.add(item.uri)) {
+      return;
+    }
+    unawaited(() async {
       try {
-        final bytes = await media.loadThumbnail(
+        final bytes = await MediaService().loadThumbnail(
           uri: item.uri,
           isVideo: item.video,
           size: 160,
         );
-        if (!mounted) return;
-        setState(() => _pictures[item.uri] = bytes);
+        if (mounted) setState(() => _pictures[item.uri] = bytes);
       } catch (_) {
         _failed.add(item.uri);
       } finally {
         _reading.remove(item.uri);
       }
-    }
+    }());
   }
 
   @override
@@ -179,7 +162,7 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
                   height: 1.4,
                 ),
               ),
-              if (_shown.isNotEmpty) ...[
+              if (batch.items.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.md),
                 _pictureRow(batch),
               ],
@@ -190,41 +173,76 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
     );
   }
 
-  /// The pictures in one row, all the same size, so the row looks alike. When the batch is bigger than what is shown,
-  /// the last picture is dimmed and says how many more there are.
+  /// The pictures in one row that scrolls sideways, all the same size. About four and a half show at once, so the
+  /// half picture says there are more to the right, and none is smaller than something to tap should be. When the batch
+  /// is bigger than what is kept to show, the last tile says how many more there are.
   Widget _pictureRow(AutoIndexedBatch batch) {
+    final items = batch.items;
+    final more = batch.count - items.length;
     return LayoutBuilder(
       builder: (context, box) {
         const gap = AppSpacing.sm;
-        final fit = ((box.maxWidth + gap) / (AutoIndexedCard._minTile + gap))
-            .floor();
-        final slots = fit.clamp(1, AutoIndexedCard.slots);
-        final side = (box.maxWidth - gap * (slots - 1)) / slots;
-        final shown = _shown.take(slots).toList();
-        final more = batch.count - shown.length;
-        return Row(
-          children: [
-            for (var i = 0; i < shown.length; i++) ...[
-              if (i > 0) const SizedBox(width: gap),
-              _tile(
-                shown[i],
-                side,
-                i == shown.length - 1 && more > 0 ? more : 0,
-              ),
-            ],
-          ],
+        final side = math.max(
+          AutoIndexedCard._minTile,
+          (box.maxWidth + gap) / AutoIndexedCard._visible - gap,
+        );
+        return SizedBox(
+          height: side,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length + (more > 0 ? 1 : 0),
+            separatorBuilder: (_, _) => const SizedBox(width: gap),
+            itemBuilder: (context, i) {
+              if (i == items.length) return _moreTile(more, side);
+              _load(items[i]);
+              return _tile(items[i], side);
+            },
+          ),
         );
       },
     );
   }
 
-  Widget _tile(({String uri, bool video}) item, double side, int more) {
+  /// The end of the row, when there are more new files than the card holds.
+  Widget _moreTile(int more, double side) {
+    return Semantics(
+      label: '${AutoIndexedCard._number(more)} more not shown',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: side,
+        height: side,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '+${AutoIndexedCard._number(more)}',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(({String uri, bool video}) item, double side) {
     final bytes = _pictures[item.uri];
-    final label =
-        '${item.video ? 'Open video' : 'Open photo'}${more > 0 ? ', $more more not shown' : ''}';
     return Semantics(
       button: true,
-      label: label,
+      label: item.video ? 'Open video' : 'Open photo',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -255,7 +273,7 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
                           excludeFromSemantics: true,
                         ),
                 ),
-                if (item.video && more == 0)
+                if (item.video)
                   const Positioned(
                     right: 4,
                     bottom: 4,
@@ -263,27 +281,6 @@ class _AutoIndexedCardState extends State<AutoIndexedCard> {
                       Icons.play_circle_fill_rounded,
                       size: 16,
                       color: Colors.white,
-                    ),
-                  ),
-                if (more > 0)
-                  ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.45),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '+${AutoIndexedCard._number(more)}',
-                            maxLines: 1,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
               ],
