@@ -877,8 +877,9 @@ class FaceStore(private val context: Context) : SQLiteOpenHelper(context.applica
                 val marks = chunk.joinToString(",") { "?" }
                 val args = (listOf<Any>(newId) + chunk.map { it.toString() }).toTypedArray()
                 db.execSQL(
-                    "UPDATE faces SET person_id = ? WHERE id IN ($marks) AND person_id IS NOT NULL AND locked = 0",
-                    args
+                    "UPDATE faces SET person_id = ? WHERE id IN ($marks) AND person_id IS NOT NULL " +
+                        "AND (locked = 0 OR person_id = ?)",
+                    args + record.keptId.toString()
                 )
             }
             db.setTransactionSuccessful()

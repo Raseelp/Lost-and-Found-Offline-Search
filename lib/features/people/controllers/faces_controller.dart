@@ -884,6 +884,7 @@ class FacesController extends GetxController {
       await _peopleService.undoMerge(recordId);
     } catch (e) {
       debugPrint('undoMerge failed: $e');
+      AppToast.show("Couldn't undo the merge.", kind: ToastKind.failure);
     }
     await refreshPeople();
     await _reloadActive();

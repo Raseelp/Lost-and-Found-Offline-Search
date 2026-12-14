@@ -1,5 +1,6 @@
 package dev.raseel.lostandfound.features.people
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -86,6 +87,22 @@ object FaceImageLoader {
             originalWidth = if (turned) bounds.outHeight else bounds.outWidth,
             originalHeight = if (turned) bounds.outWidth else bounds.outHeight,
         )
+    }
+
+    /**
+     * The turn [uri] still needs after being decoded. A HEIF or AVIF photo is already turned by the decoder, so its tag is not
+     * asked for.
+     */
+    fun turnLeft(resolver: ContentResolver, uri: Uri): Int {
+        val type = resolver.getType(uri) ?: ""
+        if (type == "image/heic" || type == "image/heif" || type == "image/avif") return ExifInterface.ORIENTATION_NORMAL
+        return try {
+            resolver.openInputStream(uri)?.use {
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
     }
 
     fun upright(bitmap: Bitmap, orientation: Int): Bitmap {

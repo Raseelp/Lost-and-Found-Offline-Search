@@ -6,6 +6,7 @@ import android.os.Build
 import dev.raseel.lostandfound.MainActivity
 import dev.raseel.lostandfound.core.native.FeatureChannel
 import dev.raseel.lostandfound.features.library.VideoFrameExtractor
+import dev.raseel.lostandfound.features.people.FaceImageLoader
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
@@ -60,6 +61,10 @@ class MediaChannel(activity: MainActivity) : FeatureChannel(activity) {
         decoders
     }
 
+    /** [decoded] turned as the photo's EXIF tag asks, without which a photo stored sideways is shown lying down. */
+    private fun upright(decoded: android.graphics.Bitmap, uri: android.net.Uri) =
+        FaceImageLoader.upright(decoded, FaceImageLoader.turnLeft(contentResolver, uri))
+
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         when (call.method) {
 
@@ -78,13 +83,14 @@ class MediaChannel(activity: MainActivity) : FeatureChannel(activity) {
                     try {
                         val uri = android.net.Uri.parse(uriString)
 
-                        val bitmap = if (shouldCompress) {
+                        val decoded = if (shouldCompress) {
                             decodeSampledBitmap(uri, maxDimension)
                         } else {
                             contentResolver.openInputStream(uri)?.use {
                                 BitmapFactory.decodeStream(it)
                             }
                         } ?: throw Exception("Cannot decode image")
+                        val bitmap = upright(decoded, uri)
 
                         val output = ByteArrayOutputStream()
                         if (shouldCompress) {
@@ -166,7 +172,7 @@ class MediaChannel(activity: MainActivity) : FeatureChannel(activity) {
                                 }
                             }
                         } else {
-                            decodeSampledBitmap(uri, size)
+                            decodeSampledBitmap(uri, size)?.let { upright(it, uri) }
                                 ?: throw Exception("Cannot decode image")
                         }
 
