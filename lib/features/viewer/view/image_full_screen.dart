@@ -6,6 +6,9 @@ import 'package:get/get.dart';
 import 'package:lost_and_found/core/media/meta_data_model.dart';
 import 'package:lost_and_found/core/theme/app_colors.dart';
 import 'package:lost_and_found/core/theme/app_spacing.dart';
+import 'package:lost_and_found/features/cutout/services/cutout_service.dart';
+import 'package:lost_and_found/features/cutout/view/cutout_overlay.dart';
+import 'package:lost_and_found/features/cutout/view/widgets/lift_tip.dart';
 import 'package:lost_and_found/core/media/media_view_route.dart';
 import 'package:lost_and_found/features/people/view/person_screen.dart';
 import 'package:lost_and_found/features/viewer/view/video_full_screen.dart';
@@ -60,7 +63,8 @@ void _dropSearchFocus() {
 /// people button and its panel are hidden while the details are up. The similar-to-this strip fades with an
 /// [AnimatedSwitcher] instead of an if, so closing it before [_openSimilarItem] navigates away does not cut it off,
 /// and its label says this photo because it can turn up videos too. A soft scrim sits behind the top buttons so the
-/// icons stay legible over a bright sky. A photo that is one of the moments says so under the top buttons.
+/// icons stay legible over a bright sky. A photo that is one of the moments says so under the top buttons. Holding the
+/// photo lifts the object under the finger out of it (see [CutoutOverlay]), and back then puts it down again.
 class _ImageViewScreenState extends State<ImageViewScreen>
     with SingleTickerProviderStateMixin {
   late Uint8List imageBytes = widget.imageBytes;
@@ -96,6 +100,32 @@ class _ImageViewScreenState extends State<ImageViewScreen>
     vsync: this,
     duration: const Duration(milliseconds: 700),
   );
+
+  /// Where the photo was held and where it then was on screen, while an object is lifted out of it.
+  LiftTarget? _held;
+  final GlobalKey<CutoutOverlayState> _cutoutKey = GlobalKey<CutoutOverlayState>();
+  bool _measuring = false;
+
+  /// Shows the first-time tip about lifting, after the photo itself has been seen.
+  Timer? _tip;
+
+  /// Lifts what a finger held on the photo, or drew round.
+  Future<void> _lift(List<Offset> stroke) async {
+    final zoom = _zoomKey.currentState;
+    if (_held != null || _measuring || zoom == null) return;
+    _measuring = true;
+    try {
+      final target = await zoom.liftTarget(stroke);
+      if (!mounted || target == null) return;
+      setState(() {
+        _peopleOpen = false;
+        _held = target;
+      });
+      markLiftTipSeen();
+    } finally {
+      _measuring = false;
+    }
+  }
 
   /// The distinct people in the photo, biggest face first.
   List<VideoPerson> get _people {
@@ -172,10 +202,15 @@ class _ImageViewScreenState extends State<ImageViewScreen>
     super.initState();
     if (widget.loadFullRes) _loadSharp();
     _loadFaces();
+    _tip = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && _held == null && (ModalRoute.of(context)?.isCurrent ?? false)) showLiftTipOnce(context);
+    });
   }
 
   @override
   void dispose() {
+    _tip?.cancel();
+    const CutoutService().release(uri).catchError((_) {});
     _flightCtrl.dispose();
     _poll?.cancel();
     PeopleService().cancelPhotoFaces(_token).catchError((_) {});
@@ -305,7 +340,12 @@ class _ImageViewScreenState extends State<ImageViewScreen>
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: kMediaOverlayStyle,
           child: PopScope(
-            onPopInvokedWithResult: (_, __) {
+            canPop: _held == null,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) {
+                _cutoutKey.currentState?.close();
+                return;
+              }
               if (Get.isRegistered<AppSearchController>()) {
                 Get.find<AppSearchController>().searchFocusNode.unfocus();
               }
@@ -338,6 +378,8 @@ class _ImageViewScreenState extends State<ImageViewScreen>
                       },
                       faces: _faces,
                       onOpenPerson: _openPerson,
+                      onHold: () => const CutoutService().prepare(uri).catchError((_) {}),
+                      onLift: _lift,
                       captionInset: _faces.isEmpty ? 0 : 44,
                     ),
                   ),
@@ -524,6 +566,24 @@ class _ImageViewScreenState extends State<ImageViewScreen>
                       matchExplanation: controller.matchExplanation,
                     ),
                   ),
+
+                  if (_held != null)
+                    Positioned.fill(
+                      child: CutoutOverlay(
+                        key: _cutoutKey,
+                        uri: uri,
+                        point: _held!.point,
+                        loop: _held!.loop,
+                        photoRect: _held!.photo,
+                        onClosed: () {
+                          if (mounted) setState(() => _held = null);
+                        },
+                        onSearch: (picture, bytes) {
+                          Get.until((route) => route.isFirst);
+                          Get.find<AppSearchController>().searchWithImage(uri: picture, bytes: bytes);
+                        },
+                      ),
+                    ),
                 ],
               ),
             ),

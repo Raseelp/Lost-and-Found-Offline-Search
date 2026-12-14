@@ -11,10 +11,13 @@ import 'package:lost_and_found/features/viewer/view/widgets/viewer_palette.dart'
 /// picture behind it, a thin line of light sits along the top edge, and the accent shows once as a brief warm catch of
 /// light while the tray opens.
 class MediaTray extends StatefulWidget {
-  const MediaTray({super.key, required this.child, this.accent = AppColors.mediaAccent});
+  const MediaTray({super.key, required this.child, this.accent = AppColors.mediaAccent, this.frosted = true});
 
   final Widget child;
   final Color accent;
+
+  /// Whether what is behind it is blurred. Off over a plain backdrop, where a blur changes nothing and still costs.
+  final bool frosted;
 
   @override
   State<MediaTray> createState() => _MediaTrayState();
@@ -36,6 +39,10 @@ class _MediaTrayState extends State<MediaTray> with SingleTickerProviderStateMix
     super.dispose();
   }
 
+  Widget _blurred(Widget panel) => widget.frosted
+      ? BackdropFilter(filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: panel)
+      : panel;
+
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
@@ -48,9 +55,8 @@ class _MediaTrayState extends State<MediaTray> with SingleTickerProviderStateMix
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: Container(
+        child: _blurred(
+          Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,

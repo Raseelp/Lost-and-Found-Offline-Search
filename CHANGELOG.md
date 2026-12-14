@@ -6,6 +6,22 @@ Details of each feature are in [docs/](docs/); the full history is in `git log`.
 ## Unreleased
 
 ### Added
+- "What's new": a ring first among the stories for a week, and a row in Settings. Each time the app is opened the
+  dog in the ring says hello. It is a demo to try by hand: lifting from a photo, a sticker, and sharing from another
+  app.
+- Hold on something in a photo to lift it out: it rises off the dimmed picture with a menu to copy it with a
+  transparent background, share it, save it, make a sticker of it, or search for photos like it. Its model is built
+  into the app, so it works at once and without the internet. Saved cut-outs go to their own gallery
+  folder, which indexing leaves out. Holding and then drawing a loop lifts everything inside it, such as a group
+  of people. A short tip shows how, the first time a photo is opened. The things inside a loop light up one by one as they
+  are found.
+- A sticker maker: put lifted objects from several photos together with words, emoji and a background, move, pinch
+  and turn them, then share or save the result. It opens from "Sticker" on a lifted object, and from the button of the
+  Collections tab.
+- "Refine" on a lifted object, from its menu or on the sticker board: take out what came with it, or add back what was
+  missed, by tapping, drawing round or brushing, with undo.
+- "Lift subject" in the share sheet of other apps: share a picture from the gallery to lift something out of it,
+  then go back to where you were.
 - Short messages have an icon at the left that tells what kind of message it is: saved, copied, merged, separated, sent, up to date, nothing new, a warning or a failure. A screen reader says Warning or Error first for the last two.
 - A start animation: the icon's slider sweeps across, then a big lens grows out of it and opens the app. With
   Android's "Remove animations" on, it shows a still picture instead.
@@ -59,7 +75,9 @@ Details of each feature are in [docs/](docs/); the full history is in `git log`.
 - New photos and videos are indexed by themselves, faces included, a minute after they arrive and when the battery is not
   low. Up to 10 are indexed silently, up to 100 with a notification, and a bigger batch asks first with an Index button.
   Only the new ones are indexed, never the older gaps. It can be turned off in Settings > Auto index new media, where it can also be set to photos or videos only.
-  The Search tab shows a card with a few of them, under the search bar, until the app is closed.
+  The Search tab shows a card with the newest of them, in a row you can scroll sideways, under the search bar, until the app is closed.
+- A finger that keeps holding is told to let go, a slow lift says it is still finding, and deleting from a
+  sticker can be undone.
 
 ### Changed
 - The Library scan is now three plain steps (reading photos and videos, finding people, search ready) with real numbers, replacing the chip that cut photos into patches and lifted faces out of them, which a tester found alarming after allowing photo access. The chip code is kept, commented out.
@@ -134,6 +152,8 @@ Details of each feature are in [docs/](docs/); the full history is in `git log`.
   search model from the GitHub release, like release builds.
 
 ### Fixed
+- Photos the phone stored sideways now show the right way up in the full screen view and in the grid, so
+  face names sit on the faces.
 - The search index is read in bulk when the app starts, instead of one number at a time, a scan no longer makes the app read the whole index again after every batch, and the collections are scored on a few threads, so the stories, the collections and the faces should be ready sooner with a big library.
 - The time left while indexing is no longer far too short when a scan carries on or most of the library is already indexed, and it counts videos, which take longer than photos. The scan notification shows the same figure.
 - A scan that ended or was cut short while the app was closed now shows on the scan card as finished or paused, with how far it got, and its button picks it up again. The Indexing was interrupted banner is gone.
@@ -159,6 +179,8 @@ Details of each feature are in [docs/](docs/); the full history is in `git log`.
 - Stop indexing now shows "Stopping…" with a spinner right away, and ignores further taps while
   the scan finishes the photos in progress. Before, nothing changed for a few seconds, so it
   looked like the tap had not worked.
+- Undoing a merge of two people gives back every face that was theirs, also one moved to them with "Not this
+  person" before the merge.
 
 ## 2026-10-23
 

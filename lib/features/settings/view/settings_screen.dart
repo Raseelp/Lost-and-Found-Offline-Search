@@ -33,6 +33,7 @@ import 'package:lost_and_found/features/settings/controllers/settings_controller
 import 'package:lost_and_found/features/settings/view/auto_index_content.dart';
 import 'package:lost_and_found/features/library/controllers/library_controller.dart';
 import 'package:lost_and_found/features/model_download/controllers/model_download_controller.dart';
+import 'package:lost_and_found/features/whats_new/view/whats_new_screen.dart';
 part 'settings_screen/shared.dart';
 part 'settings_screen/settings_row.dart';
 part 'settings_screen/danger_row.dart';
@@ -128,6 +129,17 @@ class SettingsScreen extends StatelessWidget {
                         title: 'Face recognition',
                         subtitle:
                             'MobileFaceNet w600k_mbf  ·  groups photos by person  ·  about 13 MB  ·  built in',
+                        trailing: Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
+                      ),
+                      const _SettingsRow(
+                        icon: Icons.verified_outlined,
+                        accentIcon: true,
+                        title: 'Lift subject',
+                        subtitle: 'MobileSAM  ·  lifts things out of photos  ·  about 15 MB  ·  built in',
                         trailing: Icon(
                           Icons.check_circle_rounded,
                           color: AppColors.primary,
@@ -339,6 +351,13 @@ class SettingsScreen extends StatelessWidget {
                   const _GroupLabel('About'),
                   _GroupCard(
                     children: [
+                      _TapRow(
+                        icon: Icons.auto_awesome_outlined,
+                        title: "What's new",
+                        subtitle: 'Lift things out of photos and make stickers.',
+                        chevron: true,
+                        onTap: () => openWhatsNew(context),
+                      ),
                       _TapRow(
                         icon: Icons.help_outline_rounded,
                         title: 'App tour',

@@ -66,4 +66,7 @@ object NativeExecutors {
      * the quick look-ups (a photo's faces, the paused frame of a video).
      */
     val videoScanExecutor = Executors.newSingleThreadExecutor()
+
+    /** Lifting an object out of a photo. One thread, which is also what keeps the cut-out models in step. */
+    val cutoutExecutor = Executors.newSingleThreadExecutor()
 }

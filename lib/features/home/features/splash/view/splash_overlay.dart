@@ -17,6 +17,9 @@ class SplashGate {
   static final ValueNotifier<bool> released = ValueNotifier<bool>(false);
 
   static void release() => released.value = true;
+
+  /// Whether the splash has left the screen.
+  static final ValueNotifier<bool> gone = ValueNotifier<bool>(false);
 }
 
 /// The clock the waiting for the app measures by, in milliseconds. A test replaces it with its own.
@@ -43,7 +46,13 @@ class _SplashHostState extends State<SplashHost> {
       fit: StackFit.expand,
       children: [
         widget.child,
-        if (!_done) _SplashLayer(onDone: () => setState(() => _done = true)),
+        if (!_done)
+          _SplashLayer(
+            onDone: () {
+              setState(() => _done = true);
+              SplashGate.gone.value = true;
+            },
+          ),
       ],
     );
   }

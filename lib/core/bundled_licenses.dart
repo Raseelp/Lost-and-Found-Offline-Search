@@ -20,11 +20,16 @@ const _notices = [
     ['assets/licenses/insightface_models.txt'],
   ),
   _Notice(
+    ['MobileSAM model (lifting objects out of photos)'],
+    ['assets/licenses/mobilesam_apache.txt'],
+  ),
+  _Notice(
     ['ONNX Runtime (Microsoft)'],
     ['assets/licenses/onnxruntime_mit.txt'],
   ),
   _Notice(['Space Grotesk font'], ['assets/fonts/OFL-SpaceGrotesk.txt']),
   _Notice(['Instrument Serif font'], ['assets/fonts/OFL-InstrumentSerif.txt']),
+  _Notice(['Photos in What\'s new'], ['assets/whats_new/CREDITS.txt']),
   _Notice(
     ['Photos and videos in the tour'],
     [

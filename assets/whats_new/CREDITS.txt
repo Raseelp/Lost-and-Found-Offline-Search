@@ -1,0 +1,5 @@
+The two sample photos in What's new, and the cut-outs made from them, are from Pexels and used under the Pexels
+license (https://www.pexels.com/license/). They are not covered by the app's AGPL license.
+
+dog.jpg | Katya Wolf | https://www.pexels.com/photo/9428235/
+friends.jpg | silverkblack | https://www.pexels.com/photo/36713409/

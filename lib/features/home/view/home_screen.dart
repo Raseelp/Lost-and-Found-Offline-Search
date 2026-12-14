@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:lost_and_found/features/cutout/services/cutout_service.dart';
+import 'package:lost_and_found/features/cutout/view/sticker_screen.dart';
 import 'package:lost_and_found/features/collections/controllers/collections_controller.dart';
 import 'package:lost_and_found/features/export/controllers/export_controller.dart';
 import 'package:lost_and_found/features/people/controllers/faces_controller.dart';
@@ -76,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       _memories.checkLaunch();
       _checkOpenTab();
+      _checkLiftSearch();
     });
   }
 
@@ -89,7 +92,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkOpenTab();
+    if (state != AppLifecycleState.resumed) return;
+    _checkOpenTab();
+    _checkLiftSearch();
   }
 
   /// Shows home tab [i]. [tapped] is true for a tap on the bar and false when a notification shows the Library tab.
@@ -142,6 +147,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Runs the search asked for on the screen for a shared picture, over whatever was open.
+  Future<void> _checkLiftSearch() async {
+    try {
+      final search = await const CutoutService().takeSearch();
+      if (search == null || !mounted) return;
+      Get.until((route) => route.isFirst);
+      await Get.find<AppSearchController>().searchWithImage(uri: search.uri, bytes: search.bytes);
+    } catch (e) {
+      debugPrint('takeSearch failed: $e');
+    }
+  }
+
   void _setShrunk(bool value) {
     if (_shrunk != value) setState(() => _shrunk = value);
   }
@@ -162,6 +179,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           icon: Icons.add_rounded,
           label: 'New collection',
           onTap: () => showNewCollectionSheet(context, collections),
+        ),
+        FabAction(
+          icon: Icons.auto_awesome_rounded,
+          label: 'Sticker maker',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StickerScreen())),
         ),
         if (library.totalEmbeddings != 0 && collections.visible.isNotEmpty)
           FabAction(

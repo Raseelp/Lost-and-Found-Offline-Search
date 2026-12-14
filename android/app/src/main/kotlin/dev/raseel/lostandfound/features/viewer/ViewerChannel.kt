@@ -2,6 +2,7 @@ package dev.raseel.lostandfound.features.viewer
 
 import android.content.ContentValues
 import android.content.Intent
+import dev.raseel.lostandfound.features.cutout.LiftActivity
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Build
@@ -268,6 +269,11 @@ class ViewerChannel(activity: MainActivity) : FeatureChannel(activity) {
                     }
                     startActivity(Intent.createChooser(shareIntent, null).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        // The app's own "Lift subject" entry is for pictures from other apps.
+                        putExtra(
+                            Intent.EXTRA_EXCLUDE_COMPONENTS,
+                            arrayOf(android.content.ComponentName(this@ViewerChannel, LiftActivity::class.java)),
+                        )
                     })
                     result.success(true)
                 } catch (e: Exception) {

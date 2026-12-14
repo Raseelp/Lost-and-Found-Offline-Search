@@ -1,6 +1,7 @@
 package dev.raseel.lostandfound.features.library
 
 import dev.raseel.lostandfound.core.log.AppLog
+import dev.raseel.lostandfound.features.cutout.CutoutFolder
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
@@ -65,7 +66,13 @@ object FolderMediaStoreScan {
                 MediaStore.Images.Media.DATE_MODIFIED,
                 MediaStore.Images.Media.DISPLAY_NAME
             )
-            val (selection, args) = relativePathSelection(relativePath)
+            val (chosen, args) = relativePathSelection(relativePath)
+            // Saved cut-outs are left out, unless their own folder is what was chosen.
+            val selection = if (relativePath.startsWith(CutoutFolder.PATH)) {
+                chosen
+            } else {
+                listOfNotNull(chosen, CutoutFolder.notInIt()).joinToString(" AND ")
+            }
 
             val result = mutableListOf<ImageSource>()
             context.contentResolver.query(collection, projection, selection, args, null)?.use { c ->

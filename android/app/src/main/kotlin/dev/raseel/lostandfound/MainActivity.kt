@@ -9,6 +9,7 @@ import dev.raseel.lostandfound.core.media.MediaChannel
 import dev.raseel.lostandfound.core.native.FeatureChannel
 import dev.raseel.lostandfound.core.native.NativeExecutors
 import dev.raseel.lostandfound.features.collections.CollectionsChannel
+import dev.raseel.lostandfound.features.cutout.CutoutChannel
 import dev.raseel.lostandfound.features.export.ExportChannel
 import dev.raseel.lostandfound.features.home.HomeChannel
 import dev.raseel.lostandfound.features.library.AutoIndex
@@ -46,7 +47,7 @@ class MainActivity : FlutterActivity() {
         /** What a tap on the stories note opens with: the Search tab, where the rings are. */
         const val ACTION_OPEN_STORIES = "dev.raseel.lostandfound.OPEN_STORIES"
 
-        private const val CHANNEL = "lostandfound/native"
+        const val CHANNEL = "lostandfound/native"
     }
 
     val picker = SafPicker(this)
@@ -55,6 +56,7 @@ class MainActivity : FlutterActivity() {
     private val home = HomeChannel(this)
     private val memories = MemoriesChannel(this)
     private val update = UpdateChannel(this)
+    private val cutout = CutoutChannel(this)
 
     /** In the order calls are offered to them. Every call belongs to exactly one. */
     private val channels: List<FeatureChannel> = listOf(
@@ -70,6 +72,7 @@ class MainActivity : FlutterActivity() {
         PeopleChannel(this),
         ExportChannel(this),
         update,
+        cutout,
     )
 
     /**
@@ -138,6 +141,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         update.release()
+        cutout.release()
         super.onDestroy()
     }
 

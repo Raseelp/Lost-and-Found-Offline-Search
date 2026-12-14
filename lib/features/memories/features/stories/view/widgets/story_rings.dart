@@ -14,6 +14,9 @@ import 'package:lost_and_found/features/people/view/widgets/face_widgets.dart';
 import 'package:lost_and_found/core/widgets/app_toast.dart';
 import 'package:lost_and_found/features/library/controllers/library_controller.dart';
 import 'package:lost_and_found/features/search/controllers/search_controller.dart';
+import 'package:lost_and_found/features/whats_new/services/whats_new_store.dart';
+import 'package:lost_and_found/features/whats_new/view/whats_new_screen.dart';
+import 'package:lost_and_found/features/whats_new/view/widgets/whats_new_hello.dart';
 
 /// Opens the stories at ring [index] of [rings]. [origin] is where the ring was on screen: the
 /// story grows out of it, and closes back into it. A second tap while the first story is opening does nothing, so a
@@ -85,21 +88,24 @@ class StoryRingsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _RingsBuilder(
-      builder: (context, rings, loading) {
-        if (rings.isEmpty && loading == 0) return const SizedBox.shrink();
-        return TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: compact ? 1 : 0),
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeInOutCubic,
-          builder: (context, t, _) => _bar(context, rings, loading, t),
-        );
-      },
+    return ValueListenableBuilder<WhatsNewRing>(
+      valueListenable: WhatsNew.ring,
+      builder: (context, news, _) => _RingsBuilder(
+        builder: (context, rings, loading) {
+          if (rings.isEmpty && loading == 0 && news == WhatsNewRing.gone) return const SizedBox.shrink();
+          return TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: compact ? 1 : 0),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            builder: (context, t, _) => _bar(context, rings, loading, news, t),
+          );
+        },
+      ),
     );
   }
 
   /// Builds the bar at [t], which is 0 when it is large (before a search) and 1 when it is compact (above the results).
-  Widget _bar(BuildContext context, List<StoryRing> rings, int loading, double t) {
+  Widget _bar(BuildContext context, List<StoryRing> rings, int loading, WhatsNewRing news, double t) {
     final textTheme = Theme.of(context).textTheme;
     final stories = Get.find<StoriesController>();
     final size = _large + (_small - _large) * t;
@@ -107,6 +113,7 @@ class StoryRingsBar extends StatelessWidget {
     final labelFold = 1 - t;
     final labelOpacity = (1 - t * 1.8).clamp(0.0, 1.0);
     final allSeen = loading == 0 && rings.isNotEmpty && rings.every(stories.isSeen);
+    final first = news == WhatsNewRing.gone ? 0 : 1;
 
     Widget label(Widget child) => ClipRect(
       child: Align(
@@ -239,10 +246,21 @@ class StoryRingsBar extends StatelessWidget {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
-                    itemCount: rings.length + loading,
+                    itemCount: first + rings.length + loading,
                     separatorBuilder: (_, _) => SizedBox(width: AppSpacing.md - (AppSpacing.md - AppSpacing.sm) * t),
-                    itemBuilder: (context, i) {
+                    itemBuilder: (context, at) {
                       final itemWidth = size + AppSpacing.sm * labelFold;
+                      if (at < first) {
+                        return _whatsNew(
+                          context,
+                          size,
+                          itemWidth,
+                          seen: news == WhatsNewRing.seen,
+                          label: label,
+                          still: compact,
+                        );
+                      }
+                      final i = at - first;
 
                       if (i >= rings.length) {
                         return AnimatedSwitcher(
@@ -336,6 +354,58 @@ class StoryRingsBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The ring of "What's new", ahead of the stories.
+Widget _whatsNew(
+  BuildContext context,
+  double size,
+  double width, {
+  required bool seen,
+  required Widget Function(Widget child) label,
+  required bool still,
+}) {
+  return Builder(
+    builder: (itemContext) {
+      void open() {
+        final box = itemContext.findRenderObject() as RenderBox?;
+        final origin = box == null || !box.attached ? null : box.localToGlobal(Offset(box.size.width / 2, size / 2));
+        openWhatsNew(context, origin: origin, originRadius: size / 2);
+      }
+
+      return Semantics(
+        button: true,
+        label: "What's new, ${seen ? 'seen' : 'not seen yet'}",
+        onTap: open,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: open,
+          child: SizedBox(
+            width: width,
+            child: Column(
+              children: [
+                WhatsNewHello(size: size, seen: seen, still: still),
+                label(
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      "What's new",
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: seen ? AppColors.ink48 : AppColors.primary,
+                        fontWeight: seen ? FontWeight.w400 : FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The button that asks for new stories: a pill with a border in the colours of the rings, a small refresh mark and

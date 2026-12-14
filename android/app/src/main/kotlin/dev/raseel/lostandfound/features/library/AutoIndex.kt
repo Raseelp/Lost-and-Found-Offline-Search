@@ -30,6 +30,7 @@ import dev.raseel.lostandfound.R
 import dev.raseel.lostandfound.core.log.AppLog
 import dev.raseel.lostandfound.core.native.NativeExecutors
 import dev.raseel.lostandfound.core.storage.HashUtils
+import dev.raseel.lostandfound.features.cutout.CutoutFolder
 import dev.raseel.lostandfound.features.memories.MemoryNotifier
 import dev.raseel.lostandfound.features.people.FaceFollower
 import dev.raseel.lostandfound.features.people.FaceScanHub
@@ -112,7 +113,7 @@ object AutoIndexRules {
  * notification asks first, with a button that indexes just those: it approves the files that are new at that moment,
  * up to the time the newest of them was added, and nothing that arrives later. The question is not asked again for a day
  * after it was swiped away, unless the batch has grown. When notifications cannot be shown, only the silent size is
- * indexed and a bigger batch is left to the manual scan. What is indexed follows the choice of photos, videos or both
+ * indexed and a bigger batch is left to the manual scan. Saved cut-outs are never indexed. What is indexed follows the choice of photos, videos or both
  * made in Settings for auto indexing, and not the choice of the manual scan. The faces are found only in what a run
  * indexed, and the face scan's catch-up over the whole library is never started from here.
  */
@@ -312,7 +313,9 @@ object AutoIndex {
         val name = if (images) MediaStore.Images.Media.DISPLAY_NAME else MediaStore.Video.Media.DISPLAY_NAME
         val added = if (images) MediaStore.Images.Media.DATE_ADDED else MediaStore.Video.Media.DATE_ADDED
         val floor = AutoIndexRules.modifiedFloor(since)
-        val selection = if (until == null) "$added >= $since AND $modified >= $floor" else "$added >= $since AND $modified >= $floor AND $added <= $until"
+        var selection = "$added >= $since AND $modified >= $floor"
+        if (until != null) selection += " AND $added <= $until"
+        if (images) selection += " AND ${CutoutFolder.notInIt()}"
         val out = ArrayList<Row>()
         try {
             context.contentResolver.query(base, arrayOf(id, size, modified, name, added), selection, null, "$added DESC")?.use { cursor ->

@@ -12,6 +12,7 @@ import dev.raseel.lostandfound.features.model_download.ModelsNotReadyException
 import dev.raseel.lostandfound.core.storage.EmbeddingRecord
 import dev.raseel.lostandfound.core.storage.EmbeddingStore
 import dev.raseel.lostandfound.core.storage.HashUtils
+import dev.raseel.lostandfound.features.cutout.CutoutFolder
 import androidx.documentfile.provider.DocumentFile
 import android.provider.DocumentsContract
 import java.nio.FloatBuffer
@@ -918,7 +919,7 @@ class EmbeddingEngine(
         )
 
         context.contentResolver.query(
-            collection, projection, null, null, null
+            collection, projection, CutoutFolder.notInIt(), null, null
         )?.use { cursor ->
             val idCol   = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Images.Media._ID)
             val sizeCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Images.Media.SIZE)

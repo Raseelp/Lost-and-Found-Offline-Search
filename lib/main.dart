@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/route_manager.dart';
+import 'package:lost_and_found/features/cutout/view/lift_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lost_and_found/app/init_bindings.dart';
 import 'package:lost_and_found/core/theme/app_colors.dart';
@@ -8,6 +11,7 @@ import 'package:lost_and_found/core/app_log.dart';
 import 'package:lost_and_found/core/bundled_licenses.dart';
 import 'package:lost_and_found/app/app_gate.dart';
 import 'package:lost_and_found/features/home/features/splash/view/splash_overlay.dart';
+import 'package:lost_and_found/features/whats_new/services/whats_new_store.dart';
 
 /// System bars for the app's light screens.
 ///
@@ -29,9 +33,21 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   installAppLog();
   registerBundledLicenses();
+  unawaited(WhatsNew.load());
+  WhatsNew.watchOpenings();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(kAppOverlayStyle);
   runApp(const LostAndFoundApp());
+}
+
+/// Starts only the screen that "Lift subject" opens from another app's share sheet (LiftActivity on the Android side).
+@pragma('vm:entry-point')
+void liftMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+  registerBundledLicenses();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  runApp(GetMaterialApp(theme: _appTheme(), home: const LiftScreen()));
 }
 
 /// The app root.
@@ -45,6 +61,22 @@ class LostAndFoundApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return GetMaterialApp(
+      builder: (context, child) => SplashHost(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: kAppOverlayStyle,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+      initialBinding: InitBindings(),
+      home: const AppGate(),
+      theme: _appTheme(),
+    );
+  }
+}
+
+/// The look of the app, also of the screen for a shared picture.
+ThemeData _appTheme() {
     final colorScheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.primary,
@@ -103,34 +135,23 @@ class LostAndFoundApp extends StatelessWidget {
         )
         .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
 
-    return GetMaterialApp(
-      builder: (context, child) => SplashHost(
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: kAppOverlayStyle,
-          child: child ?? const SizedBox.shrink(),
-        ),
+    return ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: AppColors.canvas,
+      colorScheme: colorScheme,
+      textTheme: textTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        foregroundColor: AppColors.ink,
       ),
-      initialBinding: InitBindings(),
-      home: const AppGate(),
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.canvas,
-        colorScheme: colorScheme,
-        textTheme: textTheme,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.transparent,
-          elevation: 0,
-          centerTitle: false,
-          foregroundColor: AppColors.ink,
-        ),
-        sliderTheme: SliderThemeData(
-          activeTrackColor: AppColors.primary,
-          inactiveTrackColor: AppColors.hairline,
-          thumbColor: AppColors.primary,
-          overlayColor: AppColors.primary.withValues(alpha: 0.12),
-          trackHeight: 4,
-        ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: AppColors.primary,
+        inactiveTrackColor: AppColors.hairline,
+        thumbColor: AppColors.primary,
+        overlayColor: AppColors.primary.withValues(alpha: 0.12),
+        trackHeight: 4,
       ),
     );
-  }
 }

@@ -77,6 +77,27 @@
             </intent-filter>
         </activity>
 
+        <!-- "Lift subject" in the share sheet of a gallery or any app that shares a picture. -->
+        <activity
+            android:name=".features.cutout.LiftActivity"
+            android:exported="true"
+            android:label="Lift subject"
+            android:taskAffinity=""
+            android:theme="@style/LiftTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true">
+
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/LiftTheme" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Hears that a scan's notification was swiped away, so it is not put back. -->
         <receiver
             android:name=".features.library.NotificationDismissReceiver"
@@ -116,6 +137,17 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/report_paths" />
+        </provider>
+
+        <!-- Hands a cut-out that was copied or shared to the app that pastes or receives it. -->
+        <provider
+            android:name=".features.cutout.CutoutFileProvider"
+            android:authorities="${applicationId}.cutouts"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/cutout_paths" />
         </provider>
 
         <!-- Flutter embedding metadata -->

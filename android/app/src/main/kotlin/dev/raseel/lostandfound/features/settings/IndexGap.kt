@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import dev.raseel.lostandfound.features.library.ScanEngineHolder
+import dev.raseel.lostandfound.features.cutout.CutoutFolder
 import java.util.Calendar
 import java.util.TimeZone
 import dev.raseel.lostandfound.features.memories.LibraryDates
@@ -124,7 +125,9 @@ object IndexGap {
         val taken = if (images) MediaStore.Images.Media.DATE_TAKEN else MediaStore.Video.Media.DATE_TAKEN
         val name = if (images) MediaStore.Images.Media.DISPLAY_NAME else MediaStore.Video.Media.DISPLAY_NAME
         val ranged = takenTo > 0L
-        val selection = if (ranged) "$taken >= ? AND $taken < ? AND $name NOT LIKE 'Screenshot%'" else null
+        val kept = if (images) CutoutFolder.notInIt() else null
+        val inRange = if (ranged) "$taken >= ? AND $taken < ? AND $name NOT LIKE 'Screenshot%'" else null
+        val selection = listOfNotNull(inRange, kept).joinToString(" AND ").ifEmpty { null }
         val args = if (ranged) arrayOf(takenFrom.toString(), takenTo.toString()) else null
         val id = if (images) MediaStore.Images.Media._ID else MediaStore.Video.Media._ID
         return context.contentResolver.query(collection(images), arrayOf(id), selection, args, null)?.use { it.count } ?: 0
