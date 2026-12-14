@@ -20,7 +20,7 @@
 <body>
 
 <h1>Privacy Policy</h1>
-<p class="meta">Lost &amp; Found: Offline Search (package: dev.raseel.lostandfound)<br>Effective date: 12 November 2026<br>Developer: Raseel P, an individual developer, publishing on Google Play as The Firefly</p>
+<p class="meta">Lost &amp; Found: Offline Search (package: dev.raseel.lostandfound)<br>Effective date: 14 December 2026<br>Developer: Raseel P, an individual developer, publishing on Google Play as The Firefly</p>
 
 <p>Lost &amp; Found: Offline Search works on your phone. It has no accounts, no ads, no analytics and no crash reporting of its own. It does not send your photos, videos, faces, searches or any other personal data to the developer or to anyone else. The only thing it downloads from the internet is its search model, once, on first launch.</p>
 
@@ -28,9 +28,10 @@
 <p>To let you search by describing a photo, the app reads the photos and videos you give it access to and makes a list of numbers (an embedding) for each one. When you search, your words are turned into numbers the same way and compared with those lists.</p>
 <p>To group photos by person, the app finds faces in your photos and videos and makes a list of numbers for each face. Faces that match are grouped into a person. If you give a person a name, the name is saved too. The app also saves the collections you create, the folders you chose to index, the dates of your photos, and its own settings and reminder state.</p>
 <p>All of this is stored in the app's private storage on your phone. No other app can read it, and the app does not upload it. The lists of numbers are not pictures. You can clear the search index and the face data in Settings at any time, and uninstalling the app removes everything.</p>
+<p>You can also lift things out of a photo and make stickers from them. This happens on your phone, with a model that is part of the app. A cut-out or sticker that you save goes into your gallery, in Pictures/Lost &amp; Found/Cut-outs. It is an ordinary picture there: other apps with access to your photos can see it, and it stays if you uninstall the app. When you copy or share one, or send a picture from another app to Lift subject, the app keeps a temporary copy in its own cache and clears it out later.</p>
 
 <h2>What the app downloads</h2>
-<p>On first launch the app downloads two model files (about 104 MB together) from the project's release page on GitHub (github.com). Like any download, this lets GitHub see your IP address and that the file was requested. GitHub's own privacy statement applies to that. No photos and no personal data are sent. After the download the app works fully offline. The face models are part of the app and need no download.</p>
+<p>On first launch the app downloads two model files (about 104 MB together) from the project's release page on GitHub (github.com). Like any download, this lets GitHub see your IP address and that the file was requested. GitHub's own privacy statement applies to that. No photos and no personal data are sent. After the download the app works fully offline. The face models and the model for lifting are part of the app and need no download.</p>
 
 <h2>Permissions and why the app asks for them</h2>
 <ul>
@@ -38,11 +39,11 @@
   <li><strong>Notifications:</strong> to show scan progress and, if you leave them on, the daily memory, the stories note and the reminder to finish indexing. Each can be turned off in Settings.</li>
   <li><strong>Foreground service and keeping the phone awake:</strong> so a long scan of a big library can finish while the app is in the background. A notification is shown the whole time.</li>
   <li><strong>Internet and network state:</strong> only for the one-time model download.</li>
-  <li><strong>Set wallpaper, and storage on older Android versions:</strong> only for the viewer's Set as wallpaper and Save a copy actions.</li>
+  <li><strong>Set wallpaper, and storage on older Android versions:</strong> only for the viewer's Set as wallpaper and Save a copy actions, and for saving cut-outs and stickers.</li>
 </ul>
 
 <h2>Sharing and export</h2>
-<p>When you share a photo, save a copy, set it as your wallpaper or export a zip file, the file goes where you tell it: another app you pick in the share menu, your Downloads folder, or your wallpaper. The developer does not receive these files.</p>
+<p>When you share a photo, save a copy, set it as your wallpaper, export a zip file, or copy, share or save a cut-out or sticker, the file goes where you tell it: another app you pick in the share menu, your clipboard, your Downloads folder, your gallery, or your wallpaper. The developer does not receive these files.</p>
 
 <h2>Logs and problem reports</h2>
 <p>The app keeps a short log of what it is doing in its own private folder on your phone. It holds timings, counts, error messages and, when a photo cannot be read, that photo's address on the phone, together with the app version, your Android version and your phone model. It holds no photos and no faces. The log stays on your phone, and the developer does not receive it.</p>
@@ -53,7 +54,7 @@
 <p>If you installed the app from Google Play, it can ask Google Play whether a newer version is available. If you agree, Google Play downloads and installs the update. This happens between your phone and Google Play. The developer receives nothing, and the app sends no information about you or your photos. A copy of the app that did not come from Google Play never asks.</p>
 
 <h2>Third-party software</h2>
-<p>The app contains no advertising, analytics or crash-reporting libraries. It uses open-source software that runs on your phone (Flutter, ONNX Runtime and Android libraries) and open models: Apple MobileCLIP for search, and SCRFD and MobileFaceNet from InsightFace for faces. The one other library is Google's, for app updates from Google Play. It only talks to Google Play. If you have opted in on your device, Google Play may give the developer anonymous crash and install statistics. Those are collected by Google, not by the app.</p>
+<p>The app contains no advertising, analytics or crash-reporting libraries. It uses open-source software that runs on your phone (Flutter, ONNX Runtime and Android libraries) and open models: Apple MobileCLIP for search, SCRFD and MobileFaceNet from InsightFace for faces, and MobileSAM for lifting things out of photos. The one other library is Google's, for app updates from Google Play. It only talks to Google Play. If you have opted in on your device, Google Play may give the developer anonymous crash and install statistics. Those are collected by Google, not by the app.</p>
 
 <h2>Children</h2>
 <p>The app is meant for adults, 18 and over, and is not directed at children. It collects no personal data from anyone.</p>
